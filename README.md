@@ -1,11 +1,6 @@
 # Fortnite FPS guide for NixOS and Linux
 
-How to get Fortnite running on NixOS with Easy Anti-Cheat (EAC Linux v2), then squeeze the most FPS out of it. Written from a real setup (Intel 12th gen + RTX 30 series, NVIDIA open driver, KDE Plasma Wayland, 330 Hz monitor) in December 2026.
-
-Each tip is marked:
-
-- **Tested**: done on the reference machine and confirmed to help or fix something.
-- **Recommended**: widely reported to help, but not measured here.
+Getting Fortnite running on NixOS with Easy Anti-Cheat (EAC Linux v2), then getting the most FPS out of it. Tested on Intel 12th gen + RTX 3080, NVIDIA open driver, KDE Plasma Wayland (December 2026).
 
 ---
 
@@ -101,7 +96,7 @@ See [`examples/fortnite-launcher.nix`](examples/fortnite-launcher.nix) for a com
 
 ## 2. The biggest wins
 
-### Performance mode, plus the crash fix (Tested, about +20% FPS)
+### Performance mode, plus the crash fix (about +20% FPS)
 
 **Settings → Video → Rendering Mode → Performance.** On Linux this is **not** DX11. It's the D3D12 mobile renderer (`es31`) running through **vkd3d-proton**.
 
@@ -119,7 +114,7 @@ VKD3D_DISABLE_EXTENSIONS=VK_NV_raw_access_chains epic-games
 
 With this set, Performance mode has been stable. If it still hangs, try adding `VKD3D_CONFIG=no_descriptor_heap,no_upload_hvv` (the launcher already sets `no_descriptor_heap`, so keep it in the list), or use the 580 LTS driver.
 
-### Pin the game to the P-cores (Tested)
+### Pin the game to the P-cores
 
 On Intel 12th–14th gen, keep the game off the efficiency cores. Find the P-core threads with:
 
@@ -139,7 +134,7 @@ The game inherits the affinity from the launcher. Check it in game:
 taskset -cp $(pgrep -f FortniteClient-Win64-Shipping | head -n1)
 ```
 
-### CPU governor: performance (Tested)
+### CPU governor: performance
 
 The default `powersave` or `schedutil` governor reacts too slowly to sudden load spikes in fights. For a one-off:
 
@@ -155,7 +150,7 @@ powerManagement.cpuFreqGovernor = "performance";
 
 > **Gamemode doesn't work under EAC.** EAC protects the game process, so `gamemoded` can't read it (`Unable to find executable for PID: Permission denied`). Use `taskset` and the governor setting instead.
 
-### Bigger NVIDIA shader cache (Tested)
+### Bigger NVIDIA shader cache
 
 NVIDIA caps its shader disk cache at 1 GB and prunes it. Fortnite fills it fast, so shaders get recompiled mid-match and you see stutters. Raise the cap:
 
@@ -166,36 +161,31 @@ environment.variables = {
 };
 ```
 
-The first match or two after a driver or game update still stutters while the cache refills. That's normal.
+### Turn off the E-cores in the BIOS (Intel 12th gen)
 
-### Turn off the E-cores in the BIOS (Recommended, Intel 12th gen)
+On Alder Lake, enabling the E-cores holds the ring bus (cache clock) down to about 3.6 GHz. With them off it can run at about 4.7 GHz, which speeds up every cache and memory access. On Gigabyte boards it's at Tweaker → Advanced CPU Settings → **Active Efficient Cores: 0**.
 
-On Alder Lake, enabling the E-cores holds the ring bus (cache clock) down to about 3.6 GHz. With them off it can run at about 4.7 GHz, which speeds up every cache and memory access. This is the trick competitive players use on 12th gen. On Gigabyte boards it's at Tweaker → Advanced CPU Settings → **Active Efficient Cores: 0**. It's fully reversible.
+### Dual-channel RAM
 
-### Dual-channel RAM (Recommended)
-
-Fortnite is very sensitive to memory bandwidth, especially in fights and build battles. One stick means single channel, which halves your bandwidth and hurts the **1% lows** most. Two matching sticks with XMP on is the biggest hardware upgrade for smooth fights.
+One stick runs single channel at half the bandwidth, which tanks 1% lows in fights. Two matching sticks with XMP on.
 
 ---
 
 ## 3. In-game settings
 
-The competitive baseline: low everything, except what helps you see players.
+| Setting | Value |
+|---|---|
+| Rendering Mode | **Performance** (needs the fix above) |
+| Window Mode | Fullscreen |
+| Frame Rate Limit | 360 or Unlimited |
+| VSync | Off |
+| NVIDIA Reflex | On + Boost |
+| View Distance | Medium or Far |
+| Meshes | Low |
+| Shadows / Effects / Post Processing | Off / Low |
+| Textures | Low |
 
-| Setting | Value | Why |
-|---|---|---|
-| Rendering Mode | **Performance** | Biggest FPS gain (needs the fix above) |
-| Window Mode | Fullscreen | |
-| Frame Rate Limit | **360** on a 330 Hz+ monitor, or Unlimited | The menu jumps from 240 to 360; `FrameRateLimit` in `GameUserSettings.ini` can be set to an exact value such as 324 |
-| VSync | Off | |
-| NVIDIA Reflex | On + Boost | Lower input latency |
-| View Distance | Medium or Far | Most pros use Medium–Far; Epic costs FPS for little benefit |
-| Meshes | Low (Performance mode) | |
-| Shadows / Effects / Post Processing | Off / Low | |
-| Textures | Low | |
-| 3D Resolution | 100% | |
-
-The settings file lives in the Proton prefix:
+The menu only offers 240 or 360. For an exact cap (e.g. 324 on a 330 Hz monitor), set `FrameRateLimit` in:
 
 ```
 ~/.local/share/com.epicgames.eglv2/compat/compatdata/Fortnite/pfx/drive_c/users/steamuser/AppData/Local/FortniteGame/Saved/Config/WindowsClient/GameUserSettings.ini
@@ -206,38 +196,26 @@ The settings file lives in the Proton prefix:
 ## 4. Desktop and system
 
 - **VRR / tearing** (KDE): System Settings → Display → Adaptive Sync: **Always**, and **Allow Tearing** on. Fullscreen games skip the compositor's frame pacing.
-- **Second monitor**: run it at a normal refresh rate (60 Hz). An overclocked or high-refresh second screen adds compositor and GPU work.
-- **Close background apps**: browsers (especially with video playing), Discord with hardware acceleration, RGB and monitoring tools.
 - **Turn off file indexing** (KDE Baloo) so it can't spike disk and CPU mid-match:
   ```
   balooctl6 disable
   ```
 - **Resizable BAR**: enable "Above 4G Decoding" and "Re-Size BAR Support" in the BIOS. Check that it's active with `nvidia-smi -q | grep -A3 BAR1` (BAR1 should be the size of your VRAM, not 256 MiB).
-- **BIOS**: XMP on, and stick to a stable BIOS release, not a beta.
-
-### Network
-
-- Use **Ethernet**, and turn Wi-Fi off so the system can't route over it:
-  ```
-  nmcli radio wifi off
-  ```
-- Pick the closest matchmaking region in game (Settings → Game → Matchmaking Region) and check the ping shown there.
-- Close anything downloading or uploading (game updates, cloud sync, torrents) while playing.
+- **Wi-Fi off when on Ethernet**, so traffic can't go over Wi-Fi: `nmcli radio wifi off`
 
 ---
 
 ## 5. Overclocking: is it worth it?
 
-- **GPU overclock**: only helps if the GPU is the limit. Check with `nvidia-smi dmon -s u` in game. On low settings in Performance mode the GPU usually sits well under 100%, so a GPU OC does nothing.
-- **CPU core overclock**: typically +3–6% for a lot more heat and voltage. A 12900K already runs about 4.9 GHz all-core at stock. Only worth it with very good cooling.
-- **Ring/cache overclock**: helps Fortnite more than a core OC. Turning the E-cores off (above) gets most of that gain for free.
-- **RAM**: dual channel plus XMP beats any overclock.
+- **GPU**: useless on low settings in Performance mode; the GPU isn't the limit (check with `nvidia-smi dmon -s u`).
+- **CPU cores**: about +3–6% for a lot more heat. Only with very good cooling.
+- **Ring/cache**: helps more than a core OC. Turning the E-cores off gets most of it for free.
 
 ---
 
 ## 6. Finding your own bottleneck
 
-Run these from a second terminal while you're in a match. They only read, so they're safe:
+Run these in a second terminal during a match:
 
 ```
 nvidia-smi dmon -s u
@@ -257,13 +235,7 @@ journalctl -k -f | grep -i -E 'xid|nvrm'
 
 Driver errors. Look for Xid 109 if the game freezes.
 
-```
-cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
-```
-
-Should say `performance`.
-
-If neither the GPU nor any single thread is near 100%, but FPS is still low and stuttery, look at shader compilation (first matches after an update), memory bandwidth (single-channel RAM), and background apps.
+If nothing is near 100% but FPS is still low, it's usually memory bandwidth (single-channel RAM) or shader compilation right after an update.
 
 ---
 
