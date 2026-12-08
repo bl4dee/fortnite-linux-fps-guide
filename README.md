@@ -185,10 +185,6 @@ environment.variables.MESA_SHADER_CACHE_MAX_SIZE = "10G";
 
 On other distros, put the same variables in `/etc/environment` and log out and back in.
 
-### Disable the E-cores in the BIOS (Intel 12th gen only, optional)
-
-On 12th gen (Alder Lake), the ring bus (cache clock) is held at about 3.6 GHz while the E-cores are enabled and can reach about 4.7 GHz with them disabled, which speeds up cache and memory access. This limit was removed in 13th and 14th gen, so it doesn't apply there. The setting is usually called Active Efficient Cores (set to 0) in the CPU section of the BIOS. Set it back to Auto to undo it. The FPS gain wasn't measured on the reference system.
-
 ### Check your RAM speed and channels
 
 RAM runs at a slow default speed until XMP (Intel) or EXPO (AMD) is enabled in the BIOS. To see what it's running at:
@@ -244,7 +240,7 @@ nmcli radio wifi off
 
 ## Overclocking
 
-Overclocking your GPU or CPU may be worth it if you have determined that one of them is your bottleneck (see the next section). Raise clocks in small steps and test stability after each one. On a 12th gen Intel CPU, disabling the E-cores gets most of the gain a ring/cache overclock would give.
+Overclocking your GPU or CPU may be worth it if you have determined that one of them is your bottleneck (see the next section). Raise clocks in small steps and test stability after each one.
 
 ## Why is my Fortnite FPS low? Finding the bottleneck
 
