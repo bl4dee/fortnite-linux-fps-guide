@@ -144,11 +144,7 @@ Pinning only lasts until the launcher is closed. To compare, play the same spot 
 
 ### Performance CPU governor
 
-The `powersave` and `schedutil` governors can be slow to raise clocks for sudden load spikes in fights. The `performance` governor keeps clocks high. It raises idle power use and heat, so on a laptop only use it while plugged in. Note your current governor first so you can go back to it:
-
-```
-cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
-```
+The `powersave` and `schedutil` governors can be slow to raise clocks for sudden load spikes in fights. The `performance` governor keeps clocks high.
 
 To switch until the next reboot:
 
