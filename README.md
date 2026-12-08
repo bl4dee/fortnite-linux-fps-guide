@@ -88,9 +88,9 @@ Do not run `nixos-rebuild switch` while booted into the EAC system. The two syst
 
 Download the Linux launcher AppImage from Epic into `~/Downloads` and run it with `steam-run`, overridden with `privateTmp = false`. EAC's installer unpacks into `/tmp` and starts a service outside the sandbox, so a private `/tmp` makes it fail with `service installation failed with 203`.
 
-[`examples/fortnite-launcher.nix`](examples/fortnite-launcher.nix) is a full module with the launcher wrapper and the FPS fixes below.
+[`examples/fortnite-launcher.nix`](examples/fortnite-launcher.nix) is a full module with the launcher wrapper and the FPS optimizations below.
 
-## FPS fixes
+## FPS optimizations / fixes
 
 ### Performance mode and the Xid 109 fix
 
