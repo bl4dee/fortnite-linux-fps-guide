@@ -11,7 +11,7 @@
   pkgs,
   ...
 }: let
-  # Threads to run the game on. On a 12900K the P-cores are CPU 0-15; check yours with
+  # Threads to run the game on (the P-cores). Check yours with
   # `lscpu --extended=CPU,CORE,MAXMHZ` (P-cores have the higher MAXMHZ).
   pCores = "0-15";
 
