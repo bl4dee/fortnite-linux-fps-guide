@@ -148,7 +148,7 @@ Gamemode can't be used for this. EAC protects the game process, so `gamemoded` f
 
 ### Larger NVIDIA shader cache
 
-NVIDIA limits its shader disk cache to 1 GB and prunes it. Fortnite outgrows that, so shaders get recompiled mid-match and cause stutters. Raise the limit:
+NVIDIA limits its shader disk cache (`~/.cache/nvidia/GLCache`) to 1 GB and prunes it. Fortnite fills that, so shaders get recompiled mid-match and cause stutters. The cache lives on disk, not in VRAM, so the right size depends on free disk space rather than your GPU. 10 GB is the commonly used value and leaves plenty of room. Set it system-wide; per-game launch options are reported not to work as reliably:
 
 ```nix
 environment.variables = {
@@ -169,21 +169,18 @@ A single stick runs in single channel at half the bandwidth, which hurts 1% lows
 
 | Setting | Value |
 |---|---|
-| Rendering Mode | Performance (needs the fix above) |
+| Rendering Mode | Performance (requires the fix above, or the game will crash) |
 | Window Mode | Fullscreen |
-| Frame Rate Limit | 360 or Unlimited |
+| Frame Rate Limit | Your monitor's refresh rate (most pros use 240 or 360) |
 | VSync | Off |
 | NVIDIA Reflex | On + Boost |
-| View Distance | Medium or Far |
+| View Distance | Near (the lowest option) |
 | Meshes | Low |
-| Shadows, Effects, Post Processing | Off or Low |
+| Shadows | Off |
+| Effects, Post Processing | Low |
 | Textures | Low |
 
-The menu only offers 240 or 360. For a cap just under your refresh rate, set `FrameRateLimit` in:
-
-```
-~/.local/share/com.epicgames.eglv2/compat/compatdata/Fortnite/pfx/drive_c/users/steamuser/AppData/Local/FortniteGame/Saved/Config/WindowsClient/GameUserSettings.ini
-```
+Epic's own competitive guide recommends Performance mode and Near view distance. View distance only affects terrain and objects, not how far away you can see players.
 
 ## Desktop and system
 
@@ -205,7 +202,7 @@ nmcli radio wifi off
 
 ## Overclocking
 
-A GPU overclock does nothing on low settings in Performance mode, because the GPU isn't the limit (check with `nvidia-smi dmon -s u`). A CPU core overclock gives about 3 to 6% for a lot more heat. Overclocking the ring/cache helps more, and disabling the E-cores already gets most of that.
+Overclocking your GPU or CPU may be worth it if you have determined that one of them is your bottleneck (see the next section). On a 12th gen or newer Intel CPU, disabling the E-cores already gets most of the gain a ring/cache overclock would give.
 
 ## Finding your bottleneck
 
