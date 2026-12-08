@@ -2,8 +2,6 @@
 
 Fortnite runs on Linux with Easy Anti-Cheat Linux v2, which Epic released as a beta in December 2026. The game runs through Proton (GE-Proton), started from Epic's own Linux launcher. This guide covers setting it up on NixOS, fixing the Performance mode crash on NVIDIA, and raising FPS and reducing stutter. The EAC setup is NixOS-specific. The FPS section works on any distro.
 
-Each step says which hardware it applies to. Steps for hardware you don't have can be skipped. Every change here can be undone, and the section says how when it isn't obvious.
-
 For reference, the guide was written on a system with a 12th gen Intel (Alder Lake) CPU and an NVIDIA GPU, using the NVIDIA open driver on KDE Plasma (Wayland).
 
 ## Play Fortnite on NixOS with Easy Anti-Cheat
@@ -15,7 +13,7 @@ EAC Linux v2 only allows a trusted kernel. It checks for:
 - IOMMU enabled, with passthrough off
 - `lockdown=integrity`, kexec disabled, BPF LSM, and signed kernel modules
 
-NixOS does not have a trusted key yet ([nixpkgs#549372](https://github.com/NixOS/nixpkgs/issues/549372)). [jaxxen-dev/nixos-eac](https://github.com/jaxxen-dev/nixos-eac) works around this by building a second NixOS system on CachyOS's signed EAC kernel, booted through CachyOS's signed systemd-boot. The normal system is left alone, and you reboot into the EAC system to play. Check the nixos-eac README for the hardware it supports.
+NixOS does not have a trusted key yet ([nixpkgs#549372](https://github.com/NixOS/nixpkgs/issues/549372)). [jaxxen-dev/nixos-eac](https://github.com/jaxxen-dev/nixos-eac) works around this by building a second NixOS system on CachyOS's signed EAC kernel, booted through CachyOS's signed systemd-boot. The normal system is left alone, and you reboot into the EAC system to play.
 
 On other distros, follow Epic's per-distro instructions instead and skip to the FPS section.
 
@@ -69,13 +67,9 @@ boot.extraModulePackages = builtins.filter (p: p != null) [
 
 ### First-time Secure Boot
 
-Before you start, check that your BIOS has an option to restore the factory Secure Boot keys, so you can go back if something goes wrong.
-
 1. Run `sudo nixos-rebuild boot`, then reboot with Secure Boot off and the firmware in Setup Mode (delete all keys).
 2. Let it boot once so the keys are enrolled. `sudo mokutil --pk` should show `CN=Platform Key`.
 3. Enable Secure Boot in the BIOS.
-
-The Microsoft keys are kept, so a Windows install on the same PC still boots.
 
 On Gigabyte boards, enabling Secure Boot offers to install factory default keys. Decline, or you get `invalid boot signature` (see Troubleshooting).
 
@@ -92,7 +86,7 @@ Do not run `nixos-rebuild switch` while booted into the EAC system. The two syst
 
 Download the Linux launcher AppImage from Epic into `~/Downloads` and run it with `steam-run`, overridden with `privateTmp = false`. EAC's installer unpacks into `/tmp` and starts a service outside the sandbox, which fails with a private `/tmp`.
 
-[`examples/fortnite-launcher.nix`](examples/fortnite-launcher.nix) is a full module with the launcher wrapper and the FPS optimizations below. It works unchanged on any hardware: it pins to the P-cores only on Intel hybrid CPUs, and its GPU settings are ignored by drivers they don't apply to. It doesn't pin AMD X3D CPUs; add a `taskset` list for those by hand.
+[`examples/fortnite-launcher.nix`](examples/fortnite-launcher.nix) is a full module with the launcher wrapper and the FPS optimizations below. It pins to the P-cores on Intel hybrid CPUs; AMD X3D CPUs need a `taskset` list added by hand.
 
 ## FPS optimizations / fixes
 
@@ -106,13 +100,11 @@ On NVIDIA 610 and 620 drivers (open modules), Performance mode hangs the GPU aft
 VKD3D_DISABLE_EXTENSIONS=VK_NV_raw_access_chains epic-games
 ```
 
-AMD and Intel GPUs don't have this extension, so they don't need the fix, and setting it there does nothing.
-
 If it still hangs on NVIDIA, add `VKD3D_CONFIG=no_descriptor_heap,no_upload_hvv` (the launcher already sets `no_descriptor_heap`, so keep it in the list) or switch to the 580 LTS driver.
 
 ### Which CPU cores to use
 
-Most CPUs have identical cores, and the scheduler handles them fine. Two kinds of CPU benefit from pinning the game to specific cores.
+Only Intel hybrid and dual-CCD AMD X3D CPUs need this.
 
 Intel hybrid CPUs (most 12th to 14th gen Core i5, i7 and i9, and Core Ultra) have performance (P) and efficiency (E) cores. The scheduler can move game threads onto the slower E-cores, which causes frame drops. The P-cores are listed by:
 
@@ -140,8 +132,6 @@ To check it during a match:
 taskset -cp $(pgrep -f FortniteClient-Win64-Shipping | head -n1)
 ```
 
-Pinning only lasts until the launcher is closed. To compare, play the same spot with and without it and watch average FPS and 1% lows.
-
 ### Performance CPU governor
 
 The `powersave` and `schedutil` governors can be slow to raise clocks for sudden load spikes in fights. The `performance` governor keeps clocks high.
@@ -162,7 +152,7 @@ Gamemode can't switch it for you, because EAC blocks it from reading the game pr
 
 ### Larger shader cache to fix stutter
 
-GPU drivers keep compiled shaders in a disk cache with a 1 GB limit and delete old entries when it fills. Fortnite fills it, so shaders get recompiled mid-match and cause stutters. The cache is on disk, not in VRAM, so the right size depends on free disk space rather than your GPU. 10 GB is the commonly used value. Set it system-wide; per-game launch options are reported not to work as reliably.
+GPU drivers keep compiled shaders in a disk cache with a 1 GB limit and delete old entries when it fills. Fortnite fills it, so shaders get recompiled mid-match and cause stutters. 10 GB is the commonly used value. Set it system-wide; per-game launch options are reported not to work as reliably.
 
 NVIDIA (`~/.cache/nvidia/GLCache`):
 
@@ -183,7 +173,7 @@ On other distros, put the same variables in `/etc/environment` and log out and b
 
 ### Check your RAM speed and channels
 
-RAM runs at a slow default speed until XMP (Intel) or EXPO (AMD) is enabled in the BIOS. To see what it's running at:
+Check that XMP or EXPO is active:
 
 ```
 sudo dmidecode -t memory | grep -E 'Locator|Size|Speed|Part Number'
@@ -195,7 +185,7 @@ On NixOS, where dmidecode isn't installed by default:
 sudo nix shell nixpkgs#dmidecode -c dmidecode -t memory | grep -E 'Locator|Size|Speed|Part Number'
 ```
 
-`Configured Memory Speed` is the current speed. Compare it with the speed in the kit's part number or on its label (for example 3600 in `F4-3600C16`). If it's lower, enable XMP or EXPO. Slots showing `No Module Installed` are empty. A single stick means the memory runs in single channel.
+`Configured Memory Speed` is the current speed. Compare it with the speed in the kit's part number or on its label (for example 3600 in `F4-3600C16`). If it's lower, enable XMP or EXPO.
 
 Dual-channel memory makes a noticeable difference when the game is CPU-limited, which competitive low settings usually are. The gain shows up mostly in 1% lows and shrinks when the GPU is the limit.
 
@@ -220,7 +210,7 @@ Epic's own competitive guide recommends Performance mode and Near view distance.
 
 Turn on variable refresh rate (VRR, FreeSync or G-Sync Compatible) in your desktop's display settings. In KDE Plasma, set System Settings > Display > Adaptive Sync to Always and turn on Allow Tearing.
 
-On KDE Plasma, disable the file indexer so it can't load the disk and CPU during a match. `balooctl6 enable` turns it back on.
+On KDE Plasma, disable the file indexer so it can't load the disk and CPU during a match.
 
 ```
 balooctl6 disable
@@ -228,7 +218,7 @@ balooctl6 disable
 
 Enable Above 4G Decoding and Re-Size BAR Support in the BIOS. On NVIDIA, `nvidia-smi -q | grep -A3 BAR1` should show BAR1 at the size of your VRAM, not 256 MiB.
 
-On Ethernet with NetworkManager, turn Wi-Fi off so traffic can't go over it. `nmcli radio wifi on` turns it back on.
+On Ethernet with NetworkManager, turn Wi-Fi off so traffic can't go over it.
 
 ```
 nmcli radio wifi off
@@ -236,11 +226,11 @@ nmcli radio wifi off
 
 ## Overclocking
 
-Overclocking your GPU or CPU may be worth it if you have determined that one of them is your bottleneck (see the next section). Raise clocks in small steps and test stability after each one.
+Overclocking your GPU or CPU may be worth it if you have determined that one of them is your bottleneck (see the next section).
 
 ## Why is my Fortnite FPS low? Finding the bottleneck
 
-Run these in a second terminal during a match. They only read information.
+Run these in a second terminal during a match.
 
 GPU usage on NVIDIA. Near 100% means you are GPU-bound, so lower resolution or settings:
 
@@ -335,8 +325,6 @@ On any other CPU with an NVIDIA GPU:
 ```
 VKD3D_DISABLE_EXTENSIONS=VK_NV_raw_access_chains epic-games
 ```
-
-On AMD or Intel GPUs, start `epic-games` as usual.
 
 [`examples/fortnite-launcher.nix`](examples/fortnite-launcher.nix) does all of this permanently.
 
