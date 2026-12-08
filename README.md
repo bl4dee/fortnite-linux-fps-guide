@@ -2,7 +2,7 @@
 
 Fortnite runs on Linux with Easy Anti-Cheat Linux v2, which Epic released as a beta in December 2026. The game runs through Proton (GE-Proton), started from Epic's own Linux launcher. This guide covers setting it up on NixOS, fixing the Performance mode crash on NVIDIA, and raising FPS and reducing stutter. The EAC setup is NixOS-specific. The FPS section works on any distro.
 
-For reference, the guide was written on a system with a 12th gen Intel (Alder Lake) CPU and an NVIDIA GPU, using the NVIDIA open driver on KDE Plasma (Wayland).
+For reference, the guide was written on a system with a 12th gen Intel CPU and an NVIDIA GPU, using the NVIDIA open driver on KDE Plasma (Wayland).
 
 **Contents**
 
