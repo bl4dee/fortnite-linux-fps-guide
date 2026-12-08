@@ -211,12 +211,12 @@ Dual-channel memory (two matching sticks in the slots your motherboard manual ma
 
 | Setting | Value |
 |---|---|
-| Rendering Mode | Performance (on NVIDIA, requires the fix above, or the game will crash) |
+| Rendering Mode | Performance (on NVIDIA, requires the Xid 109 fix `VKD3D_DISABLE_EXTENSIONS=VK_NV_raw_access_chains`, or the game will crash) |
 | Window Mode | Fullscreen |
-| Frame Rate Limit | Your monitor's refresh rate (most pros use 240 or 360) |
+| Frame Rate Limit | Unlimited (a higher frame rate lowers input latency) |
 | VSync | Off |
 | NVIDIA Reflex | On + Boost (NVIDIA only) |
-| View Distance | Near (the lowest option) |
+| View Distance | Near |
 | Meshes | Low |
 | Shadows | Off |
 | Effects, Post Processing | Low |
