@@ -1,6 +1,6 @@
 # Fortnite FPS guide for NixOS and Linux
 
-This guide covers getting Fortnite running on NixOS with Easy Anti-Cheat (EAC Linux v2) and then raising FPS. It was written for a system with a 12th gen Intel CPU and an NVIDIA RTX 30 series GPU, using the NVIDIA open driver on KDE Plasma (Wayland).
+This guide covers getting Fortnite running on NixOS with Easy Anti-Cheat (EAC Linux v2) and then raising FPS. For reference, it was written on a system with a 12th gen Intel CPU and an NVIDIA GPU, using the NVIDIA open driver on KDE Plasma (Wayland). The optimizations still apply to other hardware, including AMD CPUs and GPUs, using the AMD equivalent of each step.
 
 ## Getting it running
 
