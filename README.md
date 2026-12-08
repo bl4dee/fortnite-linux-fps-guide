@@ -1,4 +1,4 @@
-# Fortnite on NixOS: setup and FPS guide
+# Fortnite FPS guide for NixOS and Linux
 
 How to get Fortnite running on NixOS with Easy Anti-Cheat (EAC Linux v2), then squeeze the most FPS out of it. Written from a real setup (Intel 12th gen + RTX 30 series, NVIDIA open driver, KDE Plasma Wayland, 330 Hz monitor) in December 2026.
 
