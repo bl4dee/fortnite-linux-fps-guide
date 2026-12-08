@@ -4,7 +4,14 @@ Fortnite runs on Linux with Easy Anti-Cheat Linux v2, which Epic released as a b
 
 For reference, the guide was written on a system with a 12th gen Intel (Alder Lake) CPU and an NVIDIA GPU, using the NVIDIA open driver on KDE Plasma (Wayland).
 
-**Jump to:** [EAC setup on NixOS](#play-fortnite-on-nixos-with-easy-anti-cheat) · [FPS optimizations](#fps-optimizations--fixes) · [Best settings](#best-fortnite-settings-for-competitive-play) · [Desktop tweaks](#linux-desktop-tweaks-vrr-resizable-bar) · [Finding the bottleneck](#why-is-my-fortnite-fps-low-finding-the-bottleneck) · [Troubleshooting](#troubleshooting) · [FAQ](#faq) · [Quick start](#quick-start)
+**Contents**
+
+- [Play Fortnite on NixOS with Easy Anti-Cheat](#play-fortnite-on-nixos-with-easy-anti-cheat)
+- [FPS optimizations / fixes](#fps-optimizations--fixes): [Performance mode and Xid 109 fix](#performance-mode-and-the-xid-109-crash-fix-nvidia) · [CPU cores](#which-cpu-cores-to-use) · [CPU governor](#performance-cpu-governor) · [Shader cache](#larger-shader-cache-to-fix-stutter) · [RAM speed](#check-your-ram-speed-and-channels)
+- [Best Fortnite settings for competitive play](#best-fortnite-settings-for-competitive-play)
+- [Linux desktop tweaks](#linux-desktop-tweaks-vrr-resizable-bar)
+- [Why is my Fortnite FPS low? Finding the bottleneck](#why-is-my-fortnite-fps-low-finding-the-bottleneck)
+- [Troubleshooting](#troubleshooting) · [FAQ](#faq) · [Quick start](#quick-start)
 
 ## Play Fortnite on NixOS with Easy Anti-Cheat
 
