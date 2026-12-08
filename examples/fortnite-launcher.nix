@@ -21,15 +21,16 @@
     name = "epic-games";
     runtimeInputs = with pkgs; [coreutils findutils util-linux appimage-run libnotify];
     text = ''
-      img=$(find "$HOME/Downloads" -maxdepth 1 -name 'EpicGamesLauncher*.AppImage' -printf '%T@ %p\n' 2>/dev/null \
-        | sort -rn | head -n1 | cut -d' ' -f2- || true)
+      newest() {
+        find "$HOME/Downloads" -maxdepth 1 -name 'EpicGamesLauncher*.AppImage' -printf '%T@ %p\n' 2>/dev/null \
+          | sort -rn | head -n1 | cut -d' ' -f2- || true
+      }
+      img=$(newest)
       if [ -z "$img" ]; then
         notify-send "Epic Games" "No EpicGamesLauncher*.AppImage in ~/Downloads" || true
         echo "Download the Linux launcher from https://launcher.epicgames.com into ~/Downloads" >&2
         exit 1
       fi
-      r="$HOME/.cache/appimage-run/$(sha256sum "$img" | cut -d' ' -f1)"
-      [ -x "$r/AppRun" ] || appimage-run -x "$r" "$img" >/dev/null
 
       # NVIDIA 610/620 + vkd3d-proton: this extension causes "Xid 109 CTX SWITCH TIMEOUT"
       # hangs in Fortnite's Performance mode.
@@ -42,7 +43,27 @@
       if [ -r /sys/devices/cpu_core/cpus ]; then
         pin=(taskset -c "$(cat /sys/devices/cpu_core/cpus)")
       fi
-      exec "''${pin[@]}" ${steamRun}/bin/steam-run "$r/AppRun" "$@"
+      cache="$HOME/.cache/appimage-run"
+      while true; do
+        sum=$(sha256sum "$img" | cut -d' ' -f1)
+        r="$cache/$sum"
+        [ -x "$r/AppRun" ] || appimage-run -x "$r" "$img" >/dev/null
+        # Remove older unpacked copies of the launcher (only directories holding it).
+        for d in "$cache"/*/; do
+          d=''${d%/}
+          [ "$d" != "$r" ] && [ -e "$d/usr/bin/EpicGamesLauncher" ] && rm -rf "$d"
+        done
+
+        # The launcher only updates itself when APPIMAGE names its AppImage; the update
+        # rewrites that file and closes the launcher.
+        status=0
+        APPIMAGE="$img" "''${pin[@]}" ${steamRun}/bin/steam-run "$r/AppRun" "$@" || status=$?
+
+        # Restart after a self-update; otherwise exit with the launcher's status.
+        img=$(newest)
+        [ -n "$img" ] && [ "$(sha256sum "$img" | cut -d' ' -f1)" != "$sum" ] || exit "$status"
+        echo "Epic Games Launcher updated, restarting" >&2
+      done
     '';
   };
 
