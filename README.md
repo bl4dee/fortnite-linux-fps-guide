@@ -95,7 +95,17 @@ Do not run `nixos-rebuild switch` while booted into the EAC system. The two syst
 
 Download the Linux launcher AppImage from Epic into `~/Downloads` and run it with `steam-run`, overridden with `privateTmp = false`. EAC's installer unpacks into `/tmp` and starts a service outside the sandbox, which fails with a private `/tmp`.
 
-[`examples/fortnite-launcher.nix`](examples/fortnite-launcher.nix) is a full module with the launcher wrapper and the FPS optimizations below. It pins to the P-cores on Intel hybrid CPUs; AMD X3D CPUs need a `taskset` list added by hand.
+The repo is a flake with a full module: the launcher wrapper (including launcher self-updates) and the FPS optimizations below.
+
+```nix
+inputs.fortnite-fps.url = "github:bl4dee/fortnite-linux-fps-guide";
+```
+
+```nix
+imports = [ inputs.fortnite-fps.nixosModules.default ];
+```
+
+Then put the launcher AppImage in `~/Downloads` and run `epic-games`. The module is in [`examples/fortnite-launcher.nix`](examples/fortnite-launcher.nix). It pins to the P-cores on Intel hybrid CPUs; AMD X3D CPUs need a `taskset` list added by hand.
 
 ## FPS optimizations / fixes
 
@@ -290,6 +300,10 @@ The firmware installed its factory keys, so your own keys were never enrolled. D
 ### `Unable to find executable for PID: Permission denied` from gamemode
 
 EAC protects the game process, so gamemode can't attach to it. Use `taskset` and the performance power profile instead.
+
+### `Update failed: We found an update but couldn't download it automatically`
+
+The launcher only updates itself when the `APPIMAGE` environment variable points to its AppImage file, which isn't set when the AppImage is unpacked and run through `steam-run`. Set `APPIMAGE` to the AppImage's path when starting it. The update replaces that file and closes the launcher; start it again to use the new version. The flake module does all of this automatically.
 
 ### `eac-boot: command not found` inside the EAC system
 
