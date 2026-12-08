@@ -63,9 +63,10 @@ in {
   # (powerManagement.cpuFreqGovernor needs cpupower, which the nixos-eac kernel lacks).
   systemd.services.performance-power-profile = lib.mkIf config.services.power-profiles-daemon.enable {
     description = "Set the performance power profile";
+    # Hooked to the daemon itself: it starts after multi-user.target, so wantedBy
+    # multi-user.target would be an ordering cycle and systemd would drop this unit.
     after = ["power-profiles-daemon.service"];
-    wants = ["power-profiles-daemon.service"];
-    wantedBy = ["multi-user.target"];
+    wantedBy = ["power-profiles-daemon.service"];
     serviceConfig.Type = "oneshot";
     script = "${config.services.power-profiles-daemon.package}/bin/powerprofilesctl set performance";
   };
