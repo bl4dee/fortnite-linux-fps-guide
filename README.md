@@ -197,7 +197,7 @@ sudo nix shell nixpkgs#dmidecode -c dmidecode -t memory | grep -E 'Locator|Size|
 
 `Configured Memory Speed` is the current speed. Compare it with the speed in the kit's part number or on its label (for example 3600 in `F4-3600C16`). If it's lower, enable XMP or EXPO. Slots showing `No Module Installed` are empty. A single stick means the memory runs in single channel.
 
-Dual-channel memory (two matching sticks in the slots your motherboard manual marks for it) makes a noticeable difference when the game is CPU-limited, which competitive low settings usually are. The gain shows up mostly in 1% lows and shrinks when the GPU is the limit. See the tests by [TechSpot](https://www.techspot.com/article/3066-single-stick-vs-dual-channel-ram/) and [PC Gamer](https://www.pcgamer.com/hardware/memory/single-channel-dram-is-bad-news-for-pc-gaming-but-depending-on-what-cpu-you-have-its-not-actually-as-awful-as-you-might-think/).
+Dual-channel memory makes a noticeable difference when the game is CPU-limited, which competitive low settings usually are. The gain shows up mostly in 1% lows and shrinks when the GPU is the limit.
 
 ## Best Fortnite settings for competitive play
 
