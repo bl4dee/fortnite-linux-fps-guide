@@ -1,8 +1,10 @@
 # Fortnite FPS guide for NixOS and Linux
 
-This guide covers getting Fortnite running on NixOS with Easy Anti-Cheat (EAC Linux v2) and then raising FPS. For reference, it was written on a system with a 12th gen Intel CPU and an NVIDIA GPU, using the NVIDIA open driver on KDE Plasma (Wayland). The optimizations still apply to other hardware, including AMD CPUs and GPUs, using the AMD equivalent of each step.
+Fortnite runs on Linux with Easy Anti-Cheat Linux v2, which Epic released as a beta in December 2026. The game runs through Proton (GE-Proton), started from Epic's own Linux launcher. This guide covers setting it up on NixOS, fixing the Performance mode crash on NVIDIA, and raising FPS and reducing stutter. The EAC setup is NixOS-specific. Most of the FPS section (CPU pinning, governor, shader cache, in-game settings) works on any distro.
 
-## Getting it running
+For reference, it was written on a system with a 12th gen Intel (Alder Lake) CPU and an NVIDIA GPU, using the NVIDIA open driver on KDE Plasma (Wayland). The optimizations still apply to other hardware, including AMD CPUs and GPUs, using the AMD equivalent of each step.
+
+## Play Fortnite on NixOS with Easy Anti-Cheat
 
 EAC Linux v2 only allows a trusted kernel. It checks for:
 
@@ -67,42 +69,30 @@ boot.extraModulePackages = builtins.filter (p: p != null) [
 2. Let it boot once so the keys are enrolled. `sudo mokutil --pk` should show `CN=Platform Key`.
 3. Enable Secure Boot in the BIOS.
 
-On Gigabyte boards, enabling Secure Boot offers to install factory default keys. Decline. If they get installed, your own keys are never enrolled and you get `invalid boot signature`. To fix it, delete all keys and repeat the steps above.
+On Gigabyte boards, enabling Secure Boot offers to install factory default keys. Decline, or you get `invalid boot signature` (see Troubleshooting).
 
-### Day to day
+### Booting into the EAC system
 
 ```
 sudo eac-boot       # reboot once into the EAC system
 sudo eac-status     # inside the EAC boot: every check should say OK
 ```
 
-`eac-boot` is not on the PATH inside the EAC boot, so use the full path there:
-
-```
-sudo /nix/var/nix/profiles/system/sw/bin/eac-boot
-```
-
 Do not run `nixos-rebuild switch` while booted into the EAC system. The two systems use different NVIDIA driver versions and switching loads the wrong one. Use `nixos-rebuild boot` and reboot instead.
 
 ### Epic Games Launcher
 
-Download the Linux launcher AppImage from Epic into `~/Downloads` and run it with `steam-run`, overridden with `privateTmp = false`. EAC's installer unpacks into `/tmp` and starts a service outside the sandbox, so a private `/tmp` makes it fail with `service installation failed with 203`.
+Download the Linux launcher AppImage from Epic into `~/Downloads` and run it with `steam-run`, overridden with `privateTmp = false`. EAC's installer unpacks into `/tmp` and starts a service outside the sandbox, which fails with a private `/tmp`.
 
 [`examples/fortnite-launcher.nix`](examples/fortnite-launcher.nix) is a full module with the launcher wrapper and the FPS optimizations below.
 
 ## FPS optimizations / fixes
 
-### Performance mode and the Xid 109 fix
+### Performance mode and the Xid 109 crash fix
 
 Settings > Video > Rendering Mode > Performance gave about 20% more FPS. On Linux this mode runs Fortnite's D3D12 mobile renderer (`es31`) through vkd3d-proton.
 
-On NVIDIA 610 and 620 drivers (open modules), Performance mode hangs the GPU after a few minutes, and `journalctl -k` shows:
-
-```
-NVRM: Xid ... 109, ... CTX SWITCH TIMEOUT
-```
-
-This is a known driver bug ([open-gpu-kernel-modules#1628](https://github.com/NVIDIA/open-gpu-kernel-modules/issues/1628), [#1638](https://github.com/NVIDIA/open-gpu-kernel-modules/issues/1638)). Disabling the extension that triggers it stops the hangs:
+On NVIDIA 610 and 620 drivers (open modules), Performance mode hangs the GPU after a few minutes. This is a known driver bug ([open-gpu-kernel-modules#1628](https://github.com/NVIDIA/open-gpu-kernel-modules/issues/1628), [#1638](https://github.com/NVIDIA/open-gpu-kernel-modules/issues/1638)). Disabling the extension that triggers it stops the hangs:
 
 ```
 VKD3D_DISABLE_EXTENSIONS=VK_NV_raw_access_chains epic-games
@@ -144,9 +134,9 @@ To make it permanent:
 powerManagement.cpuFreqGovernor = "performance";
 ```
 
-Gamemode can't be used for this. EAC protects the game process, so `gamemoded` fails with `Unable to find executable for PID: Permission denied`.
+Gamemode can't do this for you, because EAC blocks it from reading the game process.
 
-### Larger NVIDIA shader cache
+### Larger NVIDIA shader cache to fix stutter
 
 NVIDIA limits its shader disk cache (`~/.cache/nvidia/GLCache`) to 1 GB and prunes it. Fortnite fills that, so shaders get recompiled mid-match and cause stutters. The cache lives on disk, not in VRAM, so the right size depends on free disk space rather than your GPU. 10 GB is the commonly used value and leaves plenty of room. Set it system-wide; per-game launch options are reported not to work as reliably:
 
@@ -159,13 +149,13 @@ environment.variables = {
 
 ### Disable the E-cores in the BIOS
 
-On 12th gen, enabling the E-cores holds the ring bus (cache clock) at about 3.6 GHz. With them disabled it can reach about 4.7 GHz, which speeds up cache and memory access. On Gigabyte boards the setting is Tweaker > Advanced CPU Settings > Active Efficient Cores, set to 0.
+On 12th gen (Alder Lake), enabling the E-cores holds the ring bus (cache clock) at about 3.6 GHz. With them disabled it can reach about 4.7 GHz, which speeds up cache and memory access. On Gigabyte boards the setting is Tweaker > Advanced CPU Settings > Active Efficient Cores, set to 0.
 
 ### Dual-channel RAM
 
 A single stick runs in single channel at half the bandwidth, which hurts 1% lows in fights. Use two matching sticks with XMP enabled.
 
-## In-game settings
+## Best Fortnite settings for competitive play
 
 | Setting | Value |
 |---|---|
@@ -182,7 +172,7 @@ A single stick runs in single channel at half the bandwidth, which hurts 1% lows
 
 Epic's own competitive guide recommends Performance mode and Near view distance. View distance only affects terrain and objects, not how far away you can see players.
 
-## Desktop and system
+## Linux desktop tweaks (KDE, VRR, Resizable BAR)
 
 In KDE, set System Settings > Display > Adaptive Sync to Always and turn on Allow Tearing, so fullscreen games skip the compositor's frame pacing.
 
@@ -204,7 +194,7 @@ nmcli radio wifi off
 
 Overclocking your GPU or CPU may be worth it if you have determined that one of them is your bottleneck (see the next section). On a 12th gen or newer Intel CPU, disabling the E-cores already gets most of the gain a ring/cache overclock would give.
 
-## Finding your bottleneck
+## Why is my Fortnite FPS low? Finding the bottleneck
 
 Run these in a second terminal during a match.
 
@@ -228,6 +218,54 @@ journalctl -k -f | grep -i -E 'xid|nvrm'
 
 If nothing is near 100% and FPS is still low, the usual causes are memory bandwidth (single-channel RAM) or shaders compiling after an update.
 
+## Troubleshooting
+
+### `NVRM: Xid 109 ... CTX SWITCH TIMEOUT`, Fortnite freezes or crashes in Performance mode
+
+The NVIDIA driver bug described above. Launch with `VKD3D_DISABLE_EXTENSIONS=VK_NV_raw_access_chains`.
+
+### `service installation failed with 203`
+
+The EAC service installer can't run because `steam-run` is using a private `/tmp`. Use `(pkgs.steam.override { privateTmp = false; }).run`.
+
+### `invalid boot signature` after enabling Secure Boot
+
+The firmware installed its factory keys, so your own keys were never enrolled. Delete all Secure Boot keys (Setup Mode), decline the factory keys, boot once with Secure Boot off, then enable it.
+
+### `Unable to find executable for PID: Permission denied` from gamemode
+
+EAC protects the game process, so gamemode can't attach to it. Use `taskset` and the performance governor instead.
+
+### `eac-boot: command not found` inside the EAC system
+
+`eac-boot` is only on the PATH in the normal system. Use the full path:
+
+```
+sudo /nix/var/nix/profiles/system/sw/bin/eac-boot
+```
+
+## FAQ
+
+### Does Fortnite work on Linux?
+
+Yes, since Easy Anti-Cheat Linux v2 (December 2026, beta). It requires a Secure Boot chain signed by a trusted distro, so it doesn't work on every kernel.
+
+### Can I play Fortnite on NixOS?
+
+Yes, with [nixos-eac](https://github.com/jaxxen-dev/nixos-eac), which boots CachyOS's signed EAC kernel. See the setup section above.
+
+### Why is my Fortnite FPS low on Linux?
+
+Check whether the GPU or the game's main thread is maxed out (see "Finding the bottleneck"). On NVIDIA, Performance mode with the Xid 109 fix is the biggest single gain.
+
+### Why does Fortnite stutter on Linux?
+
+Usually shader compilation. Raise the NVIDIA shader cache limit so compiled shaders aren't deleted, and expect stutter for the first match or two after a game or driver update.
+
+### Does gamemode work with Fortnite?
+
+No. EAC blocks gamemode from attaching to the game. Pin the launcher with `taskset` and set the CPU governor yourself.
+
 ## Quick start
 
 Quit the launcher completely, then run:
@@ -241,3 +279,9 @@ VKD3D_DISABLE_EXTENSIONS=VK_NV_raw_access_chains taskset -c 0-15 epic-games
 ```
 
 [`examples/fortnite-launcher.nix`](examples/fortnite-launcher.nix) does the same thing permanently.
+
+## Credits
+
+- [jaxxen-dev/nixos-eac](https://github.com/jaxxen-dev/nixos-eac) for the NixOS EAC boot setup
+- [CachyOS](https://cachyos.org) for the signed EAC kernel and NVIDIA modules
+- [lanzaboote](https://github.com/nix-community/lanzaboote) for Secure Boot on NixOS
