@@ -4,6 +4,24 @@ Fortnite runs on Linux with Easy Anti-Cheat Linux v2, which Epic released as a b
 
 For reference, the guide was written on a system with a 12th gen Intel (Alder Lake) CPU and an NVIDIA GPU, using the NVIDIA open driver on KDE Plasma (Wayland).
 
+## Contents
+
+- [Play Fortnite on NixOS with Easy Anti-Cheat](#play-fortnite-on-nixos-with-easy-anti-cheat)
+- [FPS optimizations / fixes](#fps-optimizations--fixes)
+  - [Performance mode and the Xid 109 crash fix (NVIDIA)](#performance-mode-and-the-xid-109-crash-fix-nvidia)
+  - [Which CPU cores to use](#which-cpu-cores-to-use)
+  - [Performance CPU governor](#performance-cpu-governor)
+  - [Larger shader cache to fix stutter](#larger-shader-cache-to-fix-stutter)
+  - [Check your RAM speed and channels](#check-your-ram-speed-and-channels)
+- [Best Fortnite settings for competitive play](#best-fortnite-settings-for-competitive-play)
+- [Linux desktop tweaks (VRR, Resizable BAR)](#linux-desktop-tweaks-vrr-resizable-bar)
+- [Overclocking](#overclocking)
+- [Why is my Fortnite FPS low? Finding the bottleneck](#why-is-my-fortnite-fps-low-finding-the-bottleneck)
+- [Troubleshooting](#troubleshooting)
+- [FAQ](#faq)
+- [Quick start](#quick-start)
+- [Credits](#credits)
+
 ## Play Fortnite on NixOS with Easy Anti-Cheat
 
 EAC Linux v2 only allows a trusted kernel. It checks for:
