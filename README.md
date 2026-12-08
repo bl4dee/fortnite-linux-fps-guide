@@ -238,6 +238,17 @@ nmcli radio wifi off
 
 Overclocking your GPU or CPU may be worth it if you have determined that one of them is your bottleneck (see the next section). Raise clocks in small steps and test stability after each one.
 
+| Tool | What it's for |
+|---|---|
+| [LACT](https://github.com/ilya-zlobintsev/LACT) | GPU clocks, power limit, fan curves and monitoring for AMD, NVIDIA and Intel. On NixOS: `services.lact.enable = true;` (on AMD also set `hardware.amdgpu.overdrive.enable = true;`) |
+| [CoreCtrl](https://gitlab.com/corectrl/corectrl) | GPU and CPU profiles for AMD. On NixOS: `programs.corectrl.enable = true;` |
+| BIOS | CPU and RAM overclocking. Desktop CPUs are best tuned there rather than from Linux. |
+| `stress-ng`, `mprime`, `y-cruncher` | CPU stability tests |
+| `unigine-superposition` | GPU stability test |
+| [MemTest86+](https://www.memtest.org) | RAM stability test, booted from a USB stick |
+
+All of these are in nixpkgs. A crash, freeze or error during a stress test means the last step was too far, so go back to the previous setting.
+
 ## Why is my Fortnite FPS low? Finding the bottleneck
 
 Run these in a second terminal during a match. They only read information.
