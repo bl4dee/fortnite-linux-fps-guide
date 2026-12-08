@@ -3,17 +3,16 @@
 # Import this module next to the nixos-eac setup. It provides `epic-games`, which runs the
 # official launcher AppImage from ~/Downloads with:
 #   - steam-run with the host /tmp (EAC's service installer needs it)
-#   - VKD3D_DISABLE_EXTENSIONS=VK_NV_raw_access_chains (fixes the Xid 109 hang in Performance mode)
-#   - the launcher and the game pinned to the P-cores
-# It also sets the performance CPU governor and a 10 GB NVIDIA shader cache system-wide.
+#   - VKD3D_DISABLE_EXTENSIONS=VK_NV_raw_access_chains (fixes the Xid 109 hang in Performance
+#     mode on NVIDIA; does nothing on AMD and Intel GPUs)
+#   - on Intel hybrid CPUs, the launcher and the game pinned to the P-cores (detected at launch;
+#     other CPUs run unpinned)
+# It also sets the performance CPU governor and a 10 GB shader cache for NVIDIA and Mesa.
 {
   lib,
   pkgs,
   ...
 }: let
-  # Threads to run the game on (the P-cores). Check yours with `cat /sys/devices/cpu_core/cpus`.
-  pCores = "0-15";
-
   steamRun = (pkgs.steam.override {privateTmp = false;}).run;
   extraLibs = lib.makeLibraryPath (with pkgs; [libgpg-error libgcrypt e2fsprogs gmp]);
 
@@ -36,8 +35,13 @@
       export VKD3D_DISABLE_EXTENSIONS="VK_NV_raw_access_chains''${VKD3D_DISABLE_EXTENSIONS:+,$VKD3D_DISABLE_EXTENSIONS}"
       export LD_LIBRARY_PATH="${extraLibs}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
-      # Gamemode can't attach to the EAC-protected game, so pin by hand. The game inherits this.
-      exec taskset -c ${pCores} ${steamRun}/bin/steam-run "$r/AppRun" "$@"
+      # Intel hybrid CPUs list their P-cores here. Gamemode can't attach to the EAC-protected
+      # game, so pin by hand; the game inherits the launcher's affinity.
+      pin=()
+      if [ -r /sys/devices/cpu_core/cpus ]; then
+        pin=(taskset -c "$(cat /sys/devices/cpu_core/cpus)")
+      fi
+      exec "''${pin[@]}" ${steamRun}/bin/steam-run "$r/AppRun" "$@"
     '';
   };
 
@@ -52,12 +56,14 @@
 in {
   environment.systemPackages = with pkgs; [sbctl appimage-run epic-games epic-desktop];
 
-  # Respond to load spikes instantly instead of ramping up.
+  # Keeps clocks high for sudden load spikes. Raises idle power use; remove on a laptop.
   powerManagement.cpuFreqGovernor = "performance";
 
-  # NVIDIA's default shader cache is 1 GB and gets pruned; Fortnite outgrows it.
+  # The default shader cache limit is 1 GB and old shaders get deleted; Fortnite outgrows it.
+  # Each variable is ignored by the drivers it doesn't apply to.
   environment.variables = {
-    __GL_SHADER_DISK_CACHE_SIZE = "10737418240";
-    __GL_SHADER_DISK_CACHE_SKIP_CLEANUP = "1";
+    __GL_SHADER_DISK_CACHE_SIZE = "10737418240"; # NVIDIA
+    __GL_SHADER_DISK_CACHE_SKIP_CLEANUP = "1"; # NVIDIA
+    MESA_SHADER_CACHE_MAX_SIZE = "10G"; # AMD and Intel GPUs
   };
 }
