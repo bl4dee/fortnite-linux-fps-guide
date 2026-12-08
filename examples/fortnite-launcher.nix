@@ -57,7 +57,9 @@ in {
   environment.systemPackages = with pkgs; [sbctl appimage-run epic-games epic-desktop];
 
   # Keeps clocks high for sudden load spikes. Raises idle power use; remove on a laptop.
-  powerManagement.cpuFreqGovernor = "performance";
+  # Written straight to sysfs: powerManagement.cpuFreqGovernor needs cpupower, which the
+  # nixos-eac kernel doesn't provide.
+  systemd.tmpfiles.rules = ["w /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor - - - - performance"];
 
   # The default shader cache limit is 1 GB and old shaders get deleted; Fortnite outgrows it.
   # Each variable is ignored by the drivers it doesn't apply to.

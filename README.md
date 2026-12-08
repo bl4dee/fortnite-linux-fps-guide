@@ -151,10 +151,10 @@ To switch until the next reboot:
 echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
 ```
 
-To make it permanent on NixOS:
+To make it permanent on NixOS (`powerManagement.cpuFreqGovernor` fails to build with the nixos-eac kernel, which lacks `cpupower`):
 
 ```nix
-powerManagement.cpuFreqGovernor = "performance";
+systemd.tmpfiles.rules = ["w /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor - - - - performance"];
 ```
 
 Gamemode can't switch it for you, because EAC blocks it from reading the game process.
