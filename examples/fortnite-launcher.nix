@@ -1,0 +1,64 @@
+# Epic Games Launcher wrapper for Fortnite on NixOS, with the FPS fixes from the guide.
+#
+# Import this module next to the nixos-eac setup. It provides `epic-games`, which runs the
+# official launcher AppImage from ~/Downloads with:
+#   - steam-run with the host /tmp (EAC's service installer needs it)
+#   - VKD3D_DISABLE_EXTENSIONS=VK_NV_raw_access_chains (fixes the Xid 109 hang in Performance mode)
+#   - the launcher and the game pinned to the P-cores
+# It also sets the performance CPU governor and a 10 GB NVIDIA shader cache system-wide.
+{
+  lib,
+  pkgs,
+  ...
+}: let
+  # Threads to run the game on. On a 12900K the P-cores are CPU 0-15; check yours with
+  # `lscpu --extended=CPU,CORE,MAXMHZ` (P-cores have the higher MAXMHZ).
+  pCores = "0-15";
+
+  steamRun = (pkgs.steam.override {privateTmp = false;}).run;
+  extraLibs = lib.makeLibraryPath (with pkgs; [libgpg-error libgcrypt e2fsprogs gmp]);
+
+  epic-games = pkgs.writeShellApplication {
+    name = "epic-games";
+    runtimeInputs = with pkgs; [coreutils findutils util-linux appimage-run libnotify];
+    text = ''
+      img=$(find "$HOME/Downloads" -maxdepth 1 -name 'EpicGamesLauncher*.AppImage' -printf '%T@ %p\n' 2>/dev/null \
+        | sort -rn | head -n1 | cut -d' ' -f2- || true)
+      if [ -z "$img" ]; then
+        notify-send "Epic Games" "No EpicGamesLauncher*.AppImage in ~/Downloads" || true
+        echo "Download the Linux launcher from https://launcher.epicgames.com into ~/Downloads" >&2
+        exit 1
+      fi
+      r="$HOME/.cache/appimage-run/$(sha256sum "$img" | cut -d' ' -f1)"
+      [ -x "$r/AppRun" ] || appimage-run -x "$r" "$img" >/dev/null
+
+      # NVIDIA 610/620 + vkd3d-proton: this extension causes "Xid 109 CTX SWITCH TIMEOUT"
+      # hangs in Fortnite's Performance mode.
+      export VKD3D_DISABLE_EXTENSIONS="VK_NV_raw_access_chains''${VKD3D_DISABLE_EXTENSIONS:+,$VKD3D_DISABLE_EXTENSIONS}"
+      export LD_LIBRARY_PATH="${extraLibs}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+      # Gamemode can't attach to the EAC-protected game, so pin by hand. The game inherits this.
+      exec taskset -c ${pCores} ${steamRun}/bin/steam-run "$r/AppRun" "$@"
+    '';
+  };
+
+  epic-desktop = pkgs.makeDesktopItem {
+    name = "epic-games";
+    desktopName = "Epic Games Launcher";
+    exec = "epic-games %U";
+    icon = "applications-games";
+    categories = ["Game"];
+    mimeTypes = ["x-scheme-handler/com.epicgames.launcher"];
+  };
+in {
+  environment.systemPackages = with pkgs; [sbctl appimage-run epic-games epic-desktop];
+
+  # Respond to load spikes instantly instead of ramping up.
+  powerManagement.cpuFreqGovernor = "performance";
+
+  # NVIDIA's default shader cache is 1 GB and gets pruned; Fortnite outgrows it.
+  environment.variables = {
+    __GL_SHADER_DISK_CACHE_SIZE = "10737418240";
+    __GL_SHADER_DISK_CACHE_SKIP_CLEANUP = "1";
+  };
+}
