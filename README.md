@@ -100,15 +100,17 @@ VKD3D_DISABLE_EXTENSIONS=VK_NV_raw_access_chains epic-games
 
 If it still hangs, add `VKD3D_CONFIG=no_descriptor_heap,no_upload_hvv` (the launcher already sets `no_descriptor_heap`, so keep it in the list) or switch to the 580 LTS driver.
 
-### Pin the game to the P-cores
+### Pin the game to the P-cores (Intel hybrid CPUs)
 
-On Intel 12th gen and later, keep the game off the efficiency cores. List the cores with:
+Intel CPUs with both performance (P) and efficiency (E) cores, which includes most 12th to 14th gen Core i5, i7 and i9 chips and Core Ultra, can have game threads moved onto the slower E-cores by the Linux scheduler. That causes frame drops. Pinning the game to the P-cores prevents it.
+
+The kernel lists which CPUs are P-cores:
 
 ```
-lscpu --extended=CPU,CORE,MAXMHZ
+cat /sys/devices/cpu_core/cpus
 ```
 
-The CPUs with the higher MAXMHZ are the P-cores. Quit the launcher completely (it keeps running in the tray), then start it pinned to those CPUs, for example 0-15:
+If that file doesn't exist, your CPU has no E-cores and you can skip this. Otherwise quit the launcher completely (it keeps running in the tray), then start it pinned to that list, for example 0-15:
 
 ```
 taskset -c 0-15 epic-games
@@ -278,7 +280,7 @@ echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governo
 VKD3D_DISABLE_EXTENSIONS=VK_NV_raw_access_chains taskset -c 0-15 epic-games
 ```
 
-[`examples/fortnite-launcher.nix`](examples/fortnite-launcher.nix) does the same thing permanently.
+Replace `0-15` with the output of `cat /sys/devices/cpu_core/cpus`. [`examples/fortnite-launcher.nix`](examples/fortnite-launcher.nix) does the same thing permanently.
 
 ## Credits
 

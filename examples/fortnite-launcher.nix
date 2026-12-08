@@ -11,8 +11,7 @@
   pkgs,
   ...
 }: let
-  # Threads to run the game on (the P-cores). Check yours with
-  # `lscpu --extended=CPU,CORE,MAXMHZ` (P-cores have the higher MAXMHZ).
+  # Threads to run the game on (the P-cores). Check yours with `cat /sys/devices/cpu_core/cpus`.
   pCores = "0-15";
 
   steamRun = (pkgs.steam.override {privateTmp = false;}).run;
