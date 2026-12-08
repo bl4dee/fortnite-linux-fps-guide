@@ -7,8 +7,9 @@
 #     mode on NVIDIA; does nothing on AMD and Intel GPUs)
 #   - on Intel hybrid CPUs, the launcher and the game pinned to the P-cores (detected at launch;
 #     other CPUs run unpinned)
-# It also sets the performance CPU governor and a 10 GB shader cache for NVIDIA and Mesa.
+# It also sets the performance power profile (or CPU governor) and a 10 GB shader cache for NVIDIA and Mesa.
 {
+  config,
   lib,
   pkgs,
   ...
@@ -57,9 +58,20 @@ in {
   environment.systemPackages = with pkgs; [sbctl appimage-run epic-games epic-desktop];
 
   # Keeps clocks high for sudden load spikes. Raises idle power use; remove on a laptop.
-  # Written straight to sysfs: powerManagement.cpuFreqGovernor needs cpupower, which the
-  # nixos-eac kernel doesn't provide.
-  systemd.tmpfiles.rules = ["w /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor - - - - performance"];
+  # power-profiles-daemon (KDE/GNOME default) overrides the governor, so use its performance
+  # profile when it runs. Otherwise write the governor straight to sysfs
+  # (powerManagement.cpuFreqGovernor needs cpupower, which the nixos-eac kernel lacks).
+  systemd.services.performance-power-profile = lib.mkIf config.services.power-profiles-daemon.enable {
+    description = "Set the performance power profile";
+    after = ["power-profiles-daemon.service"];
+    wants = ["power-profiles-daemon.service"];
+    wantedBy = ["multi-user.target"];
+    serviceConfig.Type = "oneshot";
+    script = "${config.services.power-profiles-daemon.package}/bin/powerprofilesctl set performance";
+  };
+  systemd.tmpfiles.rules = lib.mkIf (!config.services.power-profiles-daemon.enable) [
+    "w /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor - - - - performance"
+  ];
 
   # The default shader cache limit is 1 GB and old shaders get deleted; Fortnite outgrows it.
   # Each variable is ignored by the drivers it doesn't apply to.

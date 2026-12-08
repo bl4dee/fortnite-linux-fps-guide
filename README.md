@@ -7,7 +7,7 @@ For reference, the guide was written on a system with a 12th gen Intel CPU and a
 **Contents**
 
 - [Play Fortnite on NixOS with Easy Anti-Cheat](#play-fortnite-on-nixos-with-easy-anti-cheat)
-- [FPS optimizations / fixes](#fps-optimizations--fixes): [Performance mode and Xid 109 fix](#performance-mode-and-the-xid-109-crash-fix-nvidia) · [CPU cores](#which-cpu-cores-to-use) · [CPU governor](#performance-cpu-governor) · [Shader cache](#larger-shader-cache-to-fix-stutter)
+- [FPS optimizations / fixes](#fps-optimizations--fixes): [Performance mode and Xid 109 fix](#performance-mode-and-the-xid-109-crash-fix-nvidia) · [CPU cores](#which-cpu-cores-to-use) · [Power profile](#performance-power-profile) · [Shader cache](#larger-shader-cache-to-fix-stutter)
 - [Best Fortnite settings for competitive play](#best-fortnite-settings-for-competitive-play)
 - [Linux desktop tweaks](#linux-desktop-tweaks-vrr-resizable-bar)
 - [Why is my Fortnite FPS low? Finding the bottleneck](#why-is-my-fortnite-fps-low-finding-the-bottleneck)
@@ -141,23 +141,29 @@ To check it during a match:
 taskset -cp $(pgrep -f FortniteClient-Win64-Shipping | head -n1)
 ```
 
-### Performance CPU governor
+### Performance power profile
 
-The `powersave` and `schedutil` governors can be slow to raise clocks for sudden load spikes in fights. The `performance` governor keeps clocks high.
+The default balanced settings can be slow to raise clocks for sudden load spikes in fights.
 
-To switch until the next reboot:
+On desktops running power-profiles-daemon (the default on KDE Plasma and GNOME), switch to its performance profile. It's remembered across reboots and can also be changed from the desktop's power menu:
+
+```
+powerprofilesctl set performance
+```
+
+Without power-profiles-daemon, set the CPU governor instead (until the next reboot):
 
 ```
 echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
 ```
 
-To make it permanent on NixOS (`powerManagement.cpuFreqGovernor` fails to build with the nixos-eac kernel, which lacks `cpupower`):
+To make the governor permanent on NixOS (`powerManagement.cpuFreqGovernor` fails to build with the nixos-eac kernel, which lacks `cpupower`):
 
 ```nix
 systemd.tmpfiles.rules = ["w /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor - - - - performance"];
 ```
 
-Gamemode can't switch it for you, because EAC blocks it from reading the game process.
+Gamemode can't do this for you, because EAC blocks it from reading the game process.
 
 ### Larger shader cache to fix stutter
 
@@ -283,7 +289,7 @@ The firmware installed its factory keys, so your own keys were never enrolled. D
 
 ### `Unable to find executable for PID: Permission denied` from gamemode
 
-EAC protects the game process, so gamemode can't attach to it. Use `taskset` and the performance governor instead.
+EAC protects the game process, so gamemode can't attach to it. Use `taskset` and the performance power profile instead.
 
 ### `eac-boot: command not found` inside the EAC system
 
@@ -313,14 +319,14 @@ Usually shader compilation. Raise the shader cache limit so compiled shaders are
 
 ### Does gamemode work with Fortnite?
 
-No. EAC blocks gamemode from attaching to the game. Pin the launcher with `taskset` and set the CPU governor yourself.
+No. EAC blocks gamemode from attaching to the game. Pin the launcher with `taskset` and set the power profile yourself.
 
 ## Quick start
 
-Quit the launcher completely. Set the governor until the next reboot:
+Quit the launcher completely. Switch to the performance power profile (or governor, see above):
 
 ```
-echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
+powerprofilesctl set performance
 ```
 
 On an Intel hybrid CPU with an NVIDIA GPU:
